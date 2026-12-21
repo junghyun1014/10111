@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>음주톡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e9e9;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;color:#222}
+.app{width:min(100vw,56.25dvh);height:min(177.7778vw,100dvh);background:#fff;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 24px #0002}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 16px 14px;border-bottom:1px solid #ddd}h1{font-size:23px;margin:0}button{font:inherit;cursor:pointer;border:0;background:transparent;color:inherit}#theme{font-size:13px;border:1px solid #aaa;border-radius:18px;padding:6px 10px}
+#home{flex:1;overflow:auto;padding:16px}.section-label{font-size:13px;color:#777;margin:14px 0 8px}.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 0}.avatar{width:48px;height:48px;border-radius:18px;background:#e4e8ee;display:grid;place-items:center;flex-shrink:0;color:#687585}.avatar svg{width:27px;height:27px;fill:currentColor}.person-name{font-weight:600}.line{border:0;border-top:1px solid #ddd;margin:12px 0}
+#messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#b9cbdc}.empty{text-align:center;color:#47586a;font-size:13px;margin:auto}.bubble{align-self:flex-end;background:#fee500;color:#222;border-radius:12px 3px 12px 12px;padding:10px 13px;max-width:85%;overflow-wrap:anywhere;white-space:pre-wrap}
+form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #ddd}input{min-width:0;flex:1;border:1px solid #ccc;border-radius:20px;padding:10px;font:inherit}form button{background:#fee500;color:#222;border-radius:18px;padding:8px 13px}
+.dark{background:#202124;color:#eee}.dark header,.dark .line{border-color:#444}.dark #messages{background:#30343b}.dark .empty,.dark .section-label{color:#bbb}.dark form{background:#202124;border-color:#444}.dark input{background:#333;color:#eee;border-color:#555}[hidden]{display:none!important}
+</style><style>
+#settings{flex:1;overflow:auto;padding:16px}#sim{flex:1;min-height:0;overflow:auto;padding:12px}#simCanvas{width:100%;aspect-ratio:9/12;display:block;background:#a9cde3;border-radius:10px}#simBtn,#simToggle{padding:10px 14px;border-radius:10px;background:#fee500;color:#222;font-weight:600}#simStatus{font-size:14px;line-height:1.6}#simBtn{margin:8px 0;width:100%}
+#emergency{position:absolute;inset:0;z-index:20;background:#0008;display:grid;place-items:center;padding:20px} .app{position:relative} .emergency-card{width:100%;max-width:420px;background:#fff;color:#222;border-radius:18px;overflow:hidden;box-shadow:0 8px 32px #0005} .emergency-head{background:#d73532;color:white;padding:18px;font-weight:700;font-size:21px} .emergency-body{padding:18px;line-height:1.65;white-space:pre-wrap} .emergency-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}.emergency-actions button{padding:10px 16px;border-radius:8px;background:#eee;color:#222;font-weight:600}
+#account{flex:1;overflow:auto;padding:22px}#account form,#accountEdit form{display:flex;flex-direction:column;gap:12px;padding:0;border:0;background:transparent}#account input,#accountEdit input{width:100%;border-radius:8px}#account button,#accountEdit button,.accountBtn{padding:11px;border-radius:8px;background:#fee500;color:#222;font-weight:600}.accountBtn{display:block;width:100%;margin:8px 0;text-align:left;background:#eee}.dark .accountBtn{background:#383a3e;color:#eee}#accountEdit{position:absolute;inset:0;background:#0008;z-index:15;display:grid;place-items:center;padding:20px}#accountEdit>div{background:white;color:#222;padding:20px;border-radius:14px;width:100%}#accountError,#editError{color:#c22;font-size:13px}#profilePic{object-fit:cover;width:48px;height:48px;border-radius:18px}#account .switch{background:transparent;text-decoration:underline}
+</style>
+</head><body><main class="app" id="app"><header><button id="back" hidden aria-label="메인 화면으로">‹</button><h1 id="heading">음주톡</h1><div style="display:flex;align-items:center;gap:6px"><button id="settingsBtn" aria-label="설정" style="font-size:13px">설정</button><button id="theme" type="button" aria-label="현재 모드: 라이트. 누르면 다크 모드로 전환">라이트 모드</button></div></header>
+<section id="home"><button id="alertInbox" class="accountBtn" type="button" hidden>의심 차량 알림</button><p class="section-label">내 프로필</p><div class="person" id="myProfile"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg></span><span class="person-name" id="myName">내 프로필</span></div><hr class="line"><p class="section-label">동료 경찰관</p><div id="colleagues"></div><div id="alerts" aria-live="polite"></div></section>
+<section id="settings" hidden><p class="section-label">설정</p><button id="editProfile" class="accountBtn">프로필 변경</button><button id="editName" class="accountBtn">이름 변경</button><button id="logout" class="accountBtn">로그아웃</button><button id="simBtn">가상 카메라 확인</button></section>
+<section id="sim" hidden><canvas id="simCanvas" width="450" height="600" aria-label="가상 도로 카메라 화면"></canvas><p id="simStatus"></p><button id="simToggle">일시정지</button><button id="nextCam" hidden>다음 카메라</button></section>
+<section id="alertPanel" hidden style="flex:1;overflow:auto;padding:16px"></section>
+<section id="messages" aria-live="polite" hidden></section><form id="chat" hidden><input id="message" aria-label="메시지" placeholder="메시지를 입력하세요" autocomplete="off"><button type="submit">전송</button></form><section id="account" hidden><h2 id="accountTitle">로그인</h2><form id="accountForm"><label>닉네임<input id="accountName" autocomplete="username" required maxlength="30" placeholder="띄어쓰기 없이 입력"></label><label>비밀번호<input id="accountPass" type="password" autocomplete="current-password" required minlength="1"></label><p id="passwordRule" hidden>영문, 숫자, 특수기호를 각각 1개 이상 포함한 8글자 이상 (공백 불가)</p><p id="accountError" role="alert"></p><button type="submit" id="accountSubmit">로그인</button></form><button class="switch" id="accountSwitch">회원가입</button></section>
+<div id="accountEdit" hidden><div><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" role="alert"></p><button type="submit">저장</button><button type="button" id="cancelEdit">취소</button></form></div></div>
+<div id="emergency" hidden role="alertdialog" aria-modal="true" aria-labelledby="emergencyTitle"><div class="emergency-card"><div class="emergency-head" id="emergencyTitle">음주운전 차량 발견</div><div class="emergency-body" id="emergencyBody"></div><div class="emergency-actions"><button id="dismissEmergency">확인</button></div></div></div></main>
+<script>
+const app=document.getElementById('app'), theme=document.getElementById('theme'), messages=document.getElementById('messages'), input=document.getElementById('message'), home=document.getElementById('home'), chat=document.getElementById('chat'), back=document.getElementById('back'), heading=document.getElementById('heading');
+const historyByName={};let current='';
+theme.onclick=()=>{const dark=app.classList.toggle('dark');theme.textContent=dark?'다크 모드':'라이트 모드';theme.setAttribute('aria-label',dark?'현재 모드: 다크. 누르면 라이트 모드로 전환':'현재 모드: 라이트. 누르면 다크 모드로 전환')};
+function render(){messages.replaceChildren();const list=historyByName[current]||[];if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent='아직 메시지가 없습니다.';messages.append(p)}for(const value of list){const b=document.createElement('div');b.className='bubble';b.textContent=value;messages.append(b)}messages.scrollTop=messages.scrollHeight}
+const names=Array.from({length:10},(_,i)=>`동료 경찰관 ${i+1}`);
+const colleagues=document.getElementById('colleagues');
+for(const name of names){
+ const button=document.createElement('button');button.className='person';button.dataset.name=name;
+ button.innerHTML='<span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg></span><span class="person-name"></span>';
+ button.querySelector('.person-name').textContent=name;
+ button.onclick=()=>{current=name;heading.textContent=current;home.hidden=true;messages.hidden=false;chat.hidden=false;back.hidden=false;render()};
+ colleagues.append(button);
+}
+back.onclick=()=>{current='';heading.textContent='음주톡';home.hidden=false;messages.hidden=true;chat.hidden=true;back.hidden=true;input.value=''};
+chat.onsubmit=e=>{e.preventDefault();const value=input.value.trim();if(!value||!current)return;(historyByName[current]??=[]).push(value);input.value='';render()};
+
+const sim=document.getElementById('sim'), simBtn=document.getElementById('simBtn'), simToggle=document.getElementById('simToggle'), statusEl=document.getElementById('simStatus'), canvas=document.getElementById('simCanvas'), ctx=canvas.getContext('2d');
+let simOn=false, running=false, elapsed=0, last=0, raf=0, cameraIndex=0;
+// The simulation clock runs independently of the camera viewer.
+let startedAt=Date.now(); let simTime=0, notified=false;
+const alerts=document.getElementById('alerts'), alertPanel=document.getElementById('alertPanel');
+const CAMERA_COUNT=6, CAMERA_INTERVAL=10.5;
+const vehicle={plate:'12가 3456', location:'가상시 중앙로 사거리 인근'};
+const emergency=document.getElementById('emergency');
+document.getElementById('dismissEmergency').onclick=()=>{emergency.hidden=true;};
+function popEmergency(){
+ if(!active || !$('account').hidden)return;
+ document.getElementById('emergencyBody').textContent='반복적인 이상 주행이 감지되었습니다.\n\n차량 번호: '+vehicle.plate+'\n차량 위치: '+vehicle.location+'\n\n※ 가상 시뮬레이션 경보';
+ emergency.hidden=false;document.getElementById('dismissEmergency').focus();
+}
+
+const recordKey='eumjutalk.cameraRecords.v1';
+let records=[];try{records=JSON.parse(localStorage.getItem(recordKey)||'[]');}catch(e){}
+const cameraPlaces=['가상시 중앙로 입구','가상시 시민공원 앞','가상시 동쪽 교차로','가상시 강변도로','가상시 시청 앞','가상시 중앙로 사거리 인근'];
+function saveDetection(){
+ const record={id:Date.now(),plate:vehicle.plate,location:vehicle.location,cameras:cameraPlaces.map((place,i)=>({camera:i+1,place,time:new Date(startedAt+(i+1)*CAMERA_INTERVAL*1000).toLocaleString('ko-KR')}))};
+ record.unread=true;records.push(record);try{localStorage.setItem(recordKey,JSON.stringify(records));}catch(e){}return record;
+}
+function openAlert(record){
+ record.unread=false;try{localStorage.setItem(recordKey,JSON.stringify(records));}catch(e){}renderAlerts();
+ home.hidden=true;alertPanel.hidden=false;back.hidden=false;heading.textContent='의심 차량 알림';alertPanel.replaceChildren();
+ const info=document.createElement('p');info.textContent='차량 번호: '+record.plate+' / 차량 위치: '+record.location;alertPanel.append(info);
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='accountBtn';toggle.textContent='촬영 카메라 기록 열람';
+ const list=document.createElement('div');list.hidden=true;
+ for(const c of record.cameras||[]){const row=document.createElement('p');row.textContent='카메라 '+c.camera+' · '+c.place+' · '+c.time;list.append(row);}
+ if(!list.childElementCount)list.textContent='저장된 촬영 기록이 없습니다.';
+ toggle.setAttribute('aria-expanded','false');toggle.onclick=()=>{list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));toggle.textContent=list.hidden?'촬영 카메라 기록 열람':'촬영 카메라 기록 접기';};alertPanel.append(toggle,list);
+}
+function renderAlerts(){
+ alerts.replaceChildren();
+ const inbox=document.getElementById('alertInbox');const unread=records.filter(r=>r.unread===true);inbox.hidden=!active||unread.length===0;inbox.textContent='의심 차량 알림 ('+unread.length+')';
+ inbox.onclick=()=>{home.hidden=true;alertPanel.hidden=false;back.hidden=false;heading.textContent='의심 차량 알림';alertPanel.replaceChildren();
+ if(!records.length){const p=document.createElement('p');p.textContent='저장된 의심 차량 알림이 없습니다.';alertPanel.append(p);return;}
+ for(const record of [...unread].reverse()){const b=document.createElement('button');b.className='accountBtn';b.textContent='의심 차량 알림 · '+record.plate;b.onclick=()=>openAlert(record);alertPanel.append(b);}
+ };
+}
+function showAlert(){saveDetection();renderAlerts();}
+function tickSimulation(){simTime=(Date.now()-startedAt)/1000;if(active && simTime>=CAMERA_COUNT*CAMERA_INTERVAL&&!notified){notified=true;showAlert();if(active && $('account').hidden)popEmergency();}}
+
+const nextCam=document.getElementById("nextCam");
+nextCam.onclick=()=>{cameraIndex=Math.min(cameraIndex+1,CAMERA_COUNT-1);elapsed=0;last=0;nextCam.hidden=true;running=true;simToggle.textContent="일시정지";cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)};
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
+function draw(t){
+ const W=450,H=600,horizon=175;
+ // Fixed cameras at successive locations along the same virtual road.
+ const camera=cameraIndex, local=Math.max(0,simTime-camera*CAMERA_INTERVAL);
+ ctx.fillStyle='#b9d9eb';ctx.fillRect(0,0,W,H);ctx.fillStyle='#829b76';ctx.fillRect(0,horizon,W,H-horizon);
+ poly([[207,horizon],[243,horizon],[450,H],[0,H]],'#555b63');
+ poly([[207,horizon],[210,horizon],[12,H],[0,H]],'#e5e7eb');poly([[240,horizon],[243,horizon],[450,H],[438,H]],'#e5e7eb');
+ for(let i=0;i<12;i++){let z=i/12,z2=Math.min(1,z+0.035);let y=horizon+z*z*(H-horizon),y2=horizon+z2*z2*(H-horizon);let a=1+3*z,b=1+3*z2;poly([[225-a,y],[225+a,y],[225+b,y2],[225-b,y2]],'#f8e8a0')}
+ const speed=45+13*Math.sin(t*1.8)+5*Math.sin(t*3.1), drift=Math.sin(t*1.25)*0.55+Math.sin(t*2.2)*0.2;
+ // The car moves through the fixed field of view, not the camera.
+ const visible=local>=1 && local<=10.5;
+ nextCam.hidden=local<CAMERA_INTERVAL || camera>=CAMERA_COUNT-1;
+ if(visible){
+ const progress=(local-1)/9.5, depth=progress;
+ const scale=0.22+1.8*depth, y=horizon+28+440*depth, x=225+drift*70*scale;
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ poly([[-35,20],[-27,-15],[-17,-31],[17,-31],[27,-15],[35,20]],'#b4433e');
+ poly([[-22,-14],[-14,-26],[14,-26],[22,-14]],'#b9d5e3');
+ ctx.fillStyle='#3a3030';ctx.fillRect(-34,14,10,12);ctx.fillRect(24,14,10,12);ctx.fillStyle='#f4d5a2';ctx.fillRect(-29,3,13,6);ctx.fillRect(16,3,13,6);
+ ctx.restore();
+ }
+ ctx.fillStyle='#20252a';ctx.fillRect(8,8,230,28);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText('고정 단속 카메라 '+String(camera+1).padStart(2,'0'),15,27);
+ ctx.fillStyle='#20252acc';ctx.fillRect(0,H-65,W,65);ctx.fillStyle='#fff';ctx.font='17px monospace';ctx.fillText('CAM 0'+(camera+1)+'  '+(visible?speed.toFixed(1)+' km/h':'NO VEHICLE'),14,H-25);
+ ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;ctx.strokeRect(8,45,W-16,H-120);
+ statusEl.textContent='고정 카메라 '+(camera+1)+' | '+(visible?'차량 1 통과 중 · 속도 '+speed.toFixed(1)+' km/h · 차선 중심 편차 '+drift.toFixed(2)+' m':'차량 감지 대기 중')+' (가상 데이터)';
+}
+function frame(now){if(!simOn||!running)return;if(last)elapsed+=Math.min((now-last)/1000,0.1);last=now;draw(elapsed);raf=requestAnimationFrame(frame)}
+const settings=document.getElementById('settings');
+const settingsBtn=document.getElementById('settingsBtn');
+new MutationObserver(()=>{settingsBtn.hidden=home.hidden}).observe(home,{attributes:true,attributeFilter:['hidden']});
+document.getElementById('settingsBtn').onclick=()=>{home.hidden=true;settings.hidden=false;back.hidden=false;heading.textContent='설정'};
+simBtn.onclick=()=>{settings.hidden=true;home.hidden=true;sim.hidden=false;back.hidden=false;heading.textContent='가상 도로 환경';simOn=true;running=true;cameraIndex=0;nextCam.hidden=true;elapsed=0;last=0;simToggle.textContent='일시정지';raf=requestAnimationFrame(frame)};
+simToggle.onclick=()=>{running=!running;cancelAnimationFrame(raf);last=0;simToggle.textContent=running?'일시정지':'재생';if(running)raf=requestAnimationFrame(frame)};
+back.onclick=()=>{if(!alertPanel.hidden){alertPanel.hidden=true;home.hidden=false;back.hidden=true;heading.textContent='음주톡';return;}if(simOn){simOn=false;running=false;cancelAnimationFrame(raf);sim.hidden=true;settings.hidden=false;heading.textContent='설정';return;}settings.hidden=true;current='';heading.textContent='음주톡';home.hidden=false;messages.hidden=true;chat.hidden=true;back.hidden=true;input.value='';};
+
+// Local demo accounts: browser storage, with explicit JSON file backup/import.
+const $=id=>document.getElementById(id);
+const storeKey='eumjutalk.accounts.v1', sessionKey='eumjutalk.session.v1';
+let accounts={}, active='', registering=false, editMode='';
+try{accounts=JSON.parse(localStorage.getItem(storeKey)||'{}');active=localStorage.getItem(sessionKey)||'';}catch(e){}
+function saveAccounts(){localStorage.setItem(storeKey,JSON.stringify(accounts));localStorage.setItem(sessionKey,active);}
+function validPassword(p){return p.length>=8&&!/\s/.test(p)&&/[A-Za-z]/.test(p)&&/[0-9]/.test(p)&&/[^A-Za-z0-9\s]/.test(p);}
+function validName(n){return n.length>0&&n.length<=30&&!/\s/.test(n)&&!['__proto__','constructor','prototype'].includes(n);}
+async function hashPass(p){const bytes=new TextEncoder().encode(p);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');}
+function profile(){const a=accounts[active];$('myName').textContent=a?active:'내 프로필';const av=$('myProfile').querySelector('.avatar');av.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg>';if(a?.photo){const img=document.createElement('img');img.id='profilePic';img.src=a.photo;av.replaceChildren(img);}}
+function accountScreen(mode=false){emergency.hidden=true;registering=mode;home.hidden=true;settings.hidden=true;messages.hidden=true;chat.hidden=true;back.hidden=true;$('account').hidden=false;heading.textContent='음주톡';$('accountTitle').textContent=mode?'회원가입':'로그인';$('accountSubmit').textContent=mode?'회원가입':'로그인';$('accountSwitch').textContent=mode?'로그인으로 돌아가기':'회원가입';$('accountError').textContent='';$('accountPass').value='';$('accountPass').minLength=mode?8:1;$('passwordRule').hidden=!mode;}
+function enterHome(){if(!notified){startedAt=Date.now();} $('account').hidden=true;home.hidden=false;back.hidden=true;heading.textContent='음주톡';profile();renderAlerts();}
+$('accountSwitch').onclick=()=>accountScreen(!registering);
+$('accountForm').onsubmit=async e=>{e.preventDefault();const n=$('accountName').value,p=$('accountPass').value;const err=$('accountError');if(registering&&!validPassword(p)){err.textContent='비밀번호는 영문, 숫자, 특수기호를 각각 1개 이상 포함한 8글자 이상이어야 하며 공백은 사용할 수 없습니다.';return;}if(!validName(n)){err.textContent='닉네임에는 띄어쓰기를 사용할 수 없습니다.';return;}try{const h=await hashPass(p);if(registering){if(Object.hasOwn(accounts,n)){err.textContent='이미 사용 중인 닉네임입니다.';return;}accounts[n]={hash:h,photo:''};}else if(!Object.hasOwn(accounts,n)||accounts[n].hash!==h){err.textContent='닉네임 또는 비밀번호를 확인하세요.';return;}active=n;saveAccounts();enterHome();}catch(e){err.textContent='계정 저장에 실패했습니다. 브라우저 저장 권한을 확인하세요.';}};
+$('logout').onclick=()=>{active='';saveAccounts();$('accountName').value='';accountScreen();};
+function openEdit(mode){editMode=mode;$('editTitle').textContent=mode==='name'?'이름 변경':'프로필 변경';$('editError').textContent='';const f=$('editFields');f.replaceChildren();if(mode==='name'){const label=document.createElement('label');label.textContent='새 닉네임 (띄어쓰기 불가)';const i=document.createElement('input');i.id='newName';i.value=active;i.required=true;i.maxLength=30;label.append(i);f.append(label);}else{const label=document.createElement('label');label.textContent='프로필 사진';const i=document.createElement('input');i.id='newPhoto';i.type='file';i.accept='image/*';label.append(i);f.append(label);} $('accountEdit').hidden=false;}
+$('editProfile').onclick=()=>openEdit('photo');$('editName').onclick=()=>openEdit('name');$('cancelEdit').onclick=()=>{$('accountEdit').hidden=true;};
+$('editForm').onsubmit=async e=>{e.preventDefault();if(!active)return;const err=$('editError');if(editMode==='name'){const n=$('newName').value;if(!validName(n)){err.textContent='닉네임에는 띄어쓰기를 사용할 수 없습니다.';return;}if(n!==active&&Object.hasOwn(accounts,n)){err.textContent='이미 사용 중인 닉네임입니다.';return;}if(n!==active){accounts[n]=accounts[active];delete accounts[active];active=n;}}else{const f=$('newPhoto').files[0];if(!f||!f.type.startsWith('image/')){err.textContent='이미지 파일을 선택하세요.';return;}if(f.size>1000000){err.textContent='1MB 이하의 이미지를 선택하세요.';return;}try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});accounts[active].photo=data;}catch(e){err.textContent='이미지를 읽지 못했습니다.';return;}}try{saveAccounts();profile();$('accountEdit').hidden=true;}catch(e){err.textContent='저장 공간이 부족합니다.';}};
+// File-based export and import of local account records.
+const exportBtn=document.createElement('button');exportBtn.className='accountBtn';exportBtn.textContent='회원 정보 파일 내보내기';$('logout').before(exportBtn);
+exportBtn.onclick=()=>{const blob=new Blob([JSON.stringify({version:1,accounts},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='eumjutalk-accounts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+const importBtn=document.createElement('button');importBtn.className='accountBtn';importBtn.textContent='회원 정보 파일 불러오기';$('logout').before(importBtn);const fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.json,application/json';fileInput.hidden=true;document.body.append(fileInput);importBtn.onclick=()=>fileInput.click();fileInput.onchange=async()=>{try{const obj=JSON.parse(await fileInput.files[0].text());if(obj.version!==1||!obj.accounts||typeof obj.accounts!=='object'||Array.isArray(obj.accounts))throw Error();const entries=Object.entries(obj.accounts);if(entries.some(([n,a])=>!validName(n)||!a||!/^[a-f0-9]{64}$/.test(a.hash)||typeof a.photo!=='string'||(a.photo&&!a.photo.startsWith('data:image/'))))throw Error();if(entries.some(([n])=>Object.hasOwn(accounts,n))){alert('중복된 닉네임이 있어 불러오지 않았습니다.');return;}for(const [n,a] of entries)accounts[n]=a;saveAccounts();alert('회원 정보를 불러왔습니다.');}catch(e){alert('회원 정보 파일을 읽을 수 없습니다.');}finally{fileInput.value='';}};
+if(active&&Object.hasOwn(accounts,active))enterHome();else accountScreen();
+setInterval(tickSimulation,200);tickSimulation();
+</script></body></html>
